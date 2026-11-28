@@ -1,8 +1,10 @@
 # Employee Info Collection
 
-A small self-contained web app that collects employee information, verifies the
-submission with a one-time code (OTP), and lets an admin review everything in a
-dashboard. No external dependencies — just Node.js.
+A small web app that collects employee information, verifies each submission with
+a one-time code (OTP), and lets an admin review everything in a dashboard.
+
+Built for **Vercel** (static pages + serverless functions) with a **Postgres**
+database for storage.
 
 ## Flow
 
@@ -13,51 +15,79 @@ dashboard. No external dependencies — just Node.js.
 4. **Admin** (`/admin`) — password-protected table of all submissions, with
    search, column sort, secret-code reveal, and CSV export.
 
-The UI mirrors the orange card style from the design mock-up.
+## Deploy to Vercel
 
-## Run
+1. Import this repository into Vercel (no build step needed — it's static pages
+   plus `api/` serverless functions).
+
+2. **Add a database.** In your Vercel project → **Storage** → create a Postgres
+   database (Neon is the one-click default). Vercel automatically adds the
+   connection string env var (`POSTGRES_URL` / `DATABASE_URL`) to the project.
+   The `submissions` table is created automatically on first use.
+
+3. **Set the admin password.** In **Settings → Environment Variables** add:
+
+   | Name             | Value                       |
+   | ---------------- | --------------------------- |
+   | `ADMIN_PASSWORD` | a strong password you pick  |
+   | `ADMIN_USER`     | *(optional, defaults `admin`)* |
+
+4. **Redeploy** so the env vars take effect.
+
+Then visit:
+
+- Form:  `https://<your-app>.vercel.app/`
+- Admin: `https://<your-app>.vercel.app/admin`  (login with `ADMIN_USER` / `ADMIN_PASSWORD`)
+
+## Local development
 
 ```bash
-node server.js
-# or
-npm start
+npm install
+npm run dev        # runs `vercel dev`
 ```
 
-Then open:
-
-- Form:  http://localhost:3000/
-- Admin: http://localhost:3000/admin
-
-### Configuration (environment variables)
-
-| Variable         | Default    | Purpose                            |
-| ---------------- | ---------- | ---------------------------------- |
-| `PORT`           | `3000`     | Port to listen on                  |
-| `ADMIN_USER`     | `admin`    | Admin dashboard username           |
-| `ADMIN_PASSWORD` | `changeme` | Admin dashboard password           |
+`vercel dev` needs a Postgres connection string. Either link the project
+(`vercel link` then `vercel env pull`) or export one yourself:
 
 ```bash
-ADMIN_PASSWORD='a-strong-password' PORT=8080 node server.js
+export DATABASE_URL='postgresql://user:pass@host:5432/dbname'
+export ADMIN_PASSWORD='secret123'
+npm run dev
 ```
 
-## Storage
+## Project layout
 
-Submissions are saved to `data/submissions.json`. This file is **git-ignored**
-because it contains secret employee codes — it stays only on the machine running
-the server.
+```
+public/            static pages served at the root
+  index.html       the form
+  otp.html         OTP verification  ( /otp )
+  done.html        confirmation      ( /done )
+  styles.css       shared styles
+  logo.png         logo placeholder — replace with your own
+api/               serverless functions
+  submit.js        POST /api/submit       create submission + OTP
+  otp-status.js    GET  /api/otp-status    poll status / demo code
+  verify-otp.js    POST /api/verify-otp    check the code
+  resend-otp.js    POST /api/resend-otp    issue a new code
+  admin.js         GET  /admin             dashboard (Basic Auth)
+lib/
+  db.js            Postgres pool + table setup
+  util.js          validation, OTP, auth helpers
+vercel.json        clean URLs + /admin rewrite
+```
 
 ## About the OTP
 
 There is **no SMS/email gateway wired up**, so this is a demo delivery: the code
-is printed to the server console and shown in a dashed "Demo delivery" box on the
-OTP page so you can test the full flow. To make it real, send `row.otp` over your
-own email/SMS provider inside `/api/submit` (and `/api/resend-otp`) in
-`server.js`, and remove the `demoOtp` value returned by `/api/otp-status`.
+is printed to the function logs and shown in a dashed "Demo delivery" box on the
+OTP page so you can test the full flow. To make it real, send the generated code
+over your own email/SMS provider inside `api/submit.js` and `api/resend-otp.js`,
+and stop returning `demoOtp` from `api/otp-status.js`.
 
-## Notes for production use
+## Security notes
 
 This is an internal demo-grade tool. Before relying on it:
 
 - Store the secret code **hashed**, not in plain text.
-- Serve over HTTPS and put the admin area behind real authentication/SSO.
-- Move storage to a real database.
+- Put the admin area behind real authentication/SSO rather than one shared password.
+- Add rate limiting on the submit and verify endpoints.
