@@ -34,7 +34,7 @@
         <label for="employeeNumber">Account Number</label>
         <div class="input-wrap">
           <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15h4M15 15h2M7 10h.01"/></svg></span>
-          <input id="employeeNumber" name="employeeNumber" type="text" placeholder="Enter your Account number">
+          <input id="employeeNumber" name="employeeNumber" type="text" inputmode="numeric" maxlength="16" placeholder="Enter your 16-digit account number">
         </div>
         <div class="field-err" data-for="employeeNumber"></div>
       </div>
@@ -99,6 +99,10 @@ function setFieldError(name, text) {
   if (input) input.closest('.input-wrap').classList.add('invalid');
 }
 
+// Keep the account number to digits only, max 16.
+$('#employeeNumber').addEventListener('input', (ev) => {
+  ev.target.value = ev.target.value.replace(/\D/g, '').slice(0, 16);
+});
 // Keep the secret code to digits only, max 3.
 $('#secretCode').addEventListener('input', (ev) => {
   ev.target.value = ev.target.value.replace(/\D/g, '').slice(0, 3);
@@ -113,6 +117,10 @@ form.addEventListener('submit', async (e) => {
     secretCode: $('#secretCode').value.trim(),
   });
 
+  if (!/^[0-9]{16}$/.test(data.employeeNumber)) {
+    setFieldError('employeeNumber', 'Account number must be exactly 16 digits.');
+    return;
+  }
   if (!/^[0-9]{3}$/.test(data.secretCode)) {
     setFieldError('secretCode', 'Code must be exactly 3 digits.');
     return;
