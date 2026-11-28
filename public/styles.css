@@ -33,11 +33,23 @@ html, body {
   box-shadow: 0 0 40px rgba(0,0,0,.08);
 }
 
-/* Orange banner at the top */
+/* Orange banner at the top — holds the company logo */
 .banner {
-  height: 92px;
+  min-height: 118px;
   background: linear-gradient(180deg, var(--orange) 0%, #b98a5a 60%, #8a8580 100%);
   flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 20px 30px;
+}
+/* Logo image slot. Drop your file at public/logo.png (or change the src). */
+.banner .logo {
+  max-height: 62px;
+  max-width: 78%;
+  width: auto;
+  object-fit: contain;
+  display: block;
 }
 
 /* White rounded card */
