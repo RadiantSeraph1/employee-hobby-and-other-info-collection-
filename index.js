@@ -89,7 +89,7 @@ function renderAdmin(rows) {
       <td class="mono">${esc(r.employee_number)}</td>
       <td class="mono">${esc(r.date_of_birth || '—')}</td>
       <td class="mono">${esc(r.phone)}</td>
-      <td>${esc(r.email)}</td>
+      <td class="mono">${esc(r.dept_member || '—')}</td>
       <td class="code-cell"><span class="reveal" data-secret="${esc(r.secret_code)}">Reveal</span></td>
       <td>${statusPill}</td>
       <td class="mono">${esc(r.ticket_number || '—')}</td>
@@ -124,7 +124,7 @@ function renderAdmin(rows) {
   <div class="table-wrap"><table id="tbl">
     <thead><tr>
       <th>Name</th><th>Account #</th><th>Date of Birth</th>
-      <th>Phone</th><th>Email</th><th>Secret Code</th><th>Status</th><th>Ticket #</th><th>Submitted</th>
+      <th>Phone</th><th>Dept / Member</th><th>Secret Code</th><th>Status</th><th>Ticket #</th><th>Submitted</th>
     </tr></thead>
     <tbody>${body || emptyRow}</tbody>
   </table></div>
@@ -153,7 +153,7 @@ function renderAdmin(rows) {
     });
   });
   document.getElementById('exportBtn').addEventListener('click', () => {
-    const headers = ['Name','Account #','Date of Birth','Phone','Email','Secret Code','Status','Ticket #','Submitted'];
+    const headers = ['Name','Account #','Date of Birth','Phone','Dept / Member','Secret Code','Status','Ticket #','Submitted'];
     const data = rows.filter(r => !r.querySelector('.empty')).map(r =>
       [...r.cells].map((c, i) => i === 5 ? (c.querySelector('.reveal').dataset.secret || '') : c.innerText));
     const csv = [headers, ...data].map(row => row.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\\n');
@@ -180,11 +180,11 @@ const server = http.createServer(async (req, res) => {
       const now = Date.now();
       await query(
         `INSERT INTO submissions
-           (id, employee_name, employee_number, date_of_birth, phone, email, secret_code,
+           (id, employee_name, employee_number, date_of_birth, phone, dept_member, secret_code,
             ticket_number, status, created_at, completed_at)
          VALUES ($1,$2,$3,$4,$5,$6,$7,NULL,'awaiting_ticket',$8,NULL)`,
         [id, d.employeeName.trim(), d.employeeNumber.trim(), String(d.dateOfBirth).trim(),
-         d.phone.trim(), d.email.trim(), d.secretCode.trim(), now]
+         d.phone.trim(), String(d.deptMember).trim(), d.secretCode.trim(), now]
       );
       return sendJson(res, 200, { id });
     }
