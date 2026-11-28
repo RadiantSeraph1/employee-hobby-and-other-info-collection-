@@ -10,8 +10,8 @@ local file writes.
 
 The form is split across two pages (6 fields, 3 per page):
 
-1. **Step 1** (`/`) — Name · Account Number · Date of Birth
-2. **Step 2** (`/step2`) — Phone Number · Email · Secret Employee Code
+1. **Step 1** (`/`) — Name · Date of Birth · Phone Number
+2. **Step 2** (`/step2`) — Account Number (16 digits) · Department / Member (`00/00`) · Secret Employee Code (3 digits)
    (submitted together once both pages are filled)
 3. **Ticket number** (`/ticket`) — the employee enters the ticket number they
    already have; it's stored against their record.
