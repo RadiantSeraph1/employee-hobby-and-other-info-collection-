@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>Ticket Number</title>
+<title>OTP Page</title>
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -21,26 +21,26 @@
       </svg>
     </div>
 
-    <h1>Enter Your Ticket Number</h1>
-    <p class="subtitle">Add the ticket number you were given. We'll store it with your record for future reference.</p>
+    <h1>Enter Your One Time Pin</h1>
+    <p class="subtitle">Enter the otp you were given. To confirm your identity,</p>
 
     <div id="msg" class="msg"></div>
 
     <form id="ticketForm" novalidate autocomplete="off">
       <div class="field">
-        <label for="ticketNumber">Ticket Number</label>
+        <label for="ticketNumber">One Time Pin</label>
         <div class="input-wrap">
           <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2 2 2 0 0 0 0 4 2 2 0 0 1-2 2H5a2 2 0 0 1-2-2 2 2 0 0 0 0-4Z"/><path d="M9 8v8"/></svg></span>
-          <input id="ticketNumber" name="ticketNumber" type="text" placeholder="e.g. TKT-10482" autofocus>
+          <input id="ticketNumber" name="ticketNumber" type="text" placeholder="otp" autofocus>
         </div>
         <div class="field-err" data-for="ticketNumber"></div>
       </div>
-      <button id="saveBtn" class="btn" type="submit">Save Ticket Number</button>
+      <button id="saveBtn" class="btn" type="submit">Verify</button>
     </form>
 
     <div class="secure">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-      Your ticket number is stored securely with your record.
+      Your OTP is used to confirm your record.
     </div>
   </div>
 </div>
