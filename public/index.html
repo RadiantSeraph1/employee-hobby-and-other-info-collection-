@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Update Your Information</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="phone">
+  <div class="banner">
+    <img class="logo" src="/logo.png" alt="Company logo">
+  </div>
+  <div class="card">
+
+    <div class="badge" aria-hidden="true">
+      <!-- document + pencil -->
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7"/>
+        <path d="M14 3v5h5"/>
+        <path d="M21.5 11.5 16 17l-3 1 1-3 5.5-5.5a1.4 1.4 0 0 1 2 2Z"/>
+      </svg>
+    </div>
+
+    <h1>Update Your Information</h1>
+    <p class="subtitle">Help us keep your employee record up to date.</p>
+
+    <div id="msg" class="msg"></div>
+
+    <form id="form" novalidate autocomplete="off">
+      <!-- 1. Employee name -->
+      <div class="field">
+        <label for="employeeName">Employee Name</label>
+        <div class="input-wrap">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>
+          <input id="employeeName" name="employeeName" type="text" placeholder="Enter your full name">
+        </div>
+        <div class="field-err" data-for="employeeName"></div>
+      </div>
+
+      <!-- 2. Employee number -->
+      <div class="field">
+        <label for="employeeNumber">Employee Number</label>
+        <div class="input-wrap">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15h4M15 15h2M7 10h.01"/></svg></span>
+          <input id="employeeNumber" name="employeeNumber" type="text" placeholder="Enter your employee number">
+        </div>
+        <div class="field-err" data-for="employeeNumber"></div>
+      </div>
+
+      <!-- 3. Hobby -->
+      <div class="field">
+        <label for="hobby">Hobby</label>
+        <div class="input-wrap">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/></svg></span>
+          <input id="hobby" name="hobby" type="text" placeholder="e.g. Photography, Football, Cooking">
+        </div>
+        <div class="field-err" data-for="hobby"></div>
+      </div>
+
+      <!-- 4. Age -->
+      <div class="field">
+        <label for="age">Age</label>
+        <div class="input-wrap">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+          <input id="age" name="age" type="number" inputmode="numeric" min="16" max="100" placeholder="Enter your age">
+        </div>
+        <div class="field-err" data-for="age"></div>
+      </div>
+
+      <!-- 5. Phone number -->
+      <div class="field">
+        <label for="phone">Phone Number</label>
+        <div class="input-wrap">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 14l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></span>
+          <input id="phone" name="phone" type="tel" placeholder="Enter your phone number">
+        </div>
+        <div class="field-err" data-for="phone"></div>
+      </div>
+
+      <!-- 6. Email -->
+      <div class="field">
+        <label for="email">Email Address</label>
+        <div class="input-wrap">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span>
+          <input id="email" name="email" type="email" placeholder="Enter your email address">
+        </div>
+        <div class="field-err" data-for="email"></div>
+      </div>
+
+      <!-- 7. Secret employee code -->
+      <div class="field">
+        <label for="secretCode">Secret Employee Code</label>
+        <div class="input-wrap">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+          <input id="secretCode" name="secretCode" type="password" placeholder="Enter your secret employee code">
+        </div>
+        <div class="field-err" data-for="secretCode"></div>
+      </div>
+
+      <button id="submitBtn" class="btn" type="submit">Submit</button>
+    </form>
+
+    <div class="secure">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      Your information is secure and will only be used for official company purposes.
+    </div>
+  </div>
+
+  <nav class="nav">
+    <a class="active" title="Home" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-4v-6H9v6H5a2 2 0 0 1-2-2z"/></svg></a>
+    <a title="Forms" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h3"/></svg></a>
+    <a title="Settings" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></a>
+    <a title="Alerts" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10 21a2 2 0 0 0 4 0"/></svg></a>
+  </nav>
+</div>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const form = $('#form');
+const msg = $('#msg');
+const submitBtn = $('#submitBtn');
+
+function showMsg(text, type) {
+  msg.textContent = text;
+  msg.className = 'msg show ' + type;
+}
+function clearErrors() {
+  msg.className = 'msg';
+  document.querySelectorAll('.field-err').forEach(e => e.classList.remove('show'));
+  document.querySelectorAll('.input-wrap').forEach(e => e.classList.remove('invalid'));
+}
+function setFieldError(name, text) {
+  const err = document.querySelector(`.field-err[data-for="${name}"]`);
+  if (err) { err.textContent = text; err.classList.add('show'); }
+  const input = document.getElementById(name);
+  if (input) input.closest('.input-wrap').classList.add('invalid');
+}
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  clearErrors();
+
+  const data = {
+    employeeName: $('#employeeName').value.trim(),
+    employeeNumber: $('#employeeNumber').value.trim(),
+    hobby: $('#hobby').value.trim(),
+    age: $('#age').value.trim(),
+    phone: $('#phone').value.trim(),
+    email: $('#email').value.trim(),
+    secretCode: $('#secretCode').value.trim(),
+  };
+
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'Submitting…';
+  try {
+    const res = await fetch('/api/submit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    const body = await res.json();
+    if (!res.ok) {
+      if (body.errors) {
+        Object.entries(body.errors).forEach(([k, v]) => setFieldError(k, v));
+        showMsg('Please fix the highlighted fields.', 'err');
+      } else {
+        showMsg(body.error || 'Something went wrong. Please try again.', 'err');
+      }
+      return;
+    }
+    // Success → go to OTP page
+    window.location.href = '/otp?id=' + encodeURIComponent(body.id);
+  } catch (err) {
+    showMsg('Network error. Please try again.', 'err');
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Submit';
+  }
+});
+</script>
+</body>
+</html>

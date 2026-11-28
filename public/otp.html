@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Verify Code</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="phone">
+  <div class="banner">
+    <img class="logo" src="/logo.png" alt="Company logo">
+  </div>
+  <div class="card">
+
+    <div class="badge" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+      </svg>
+    </div>
+
+    <h1>Enter Verification Code</h1>
+    <p class="subtitle">We sent a 6-digit code to verify your submission. Enter it below to finish.</p>
+
+    <div id="demo" class="demo-note" style="display:none"></div>
+    <div id="msg" class="msg"></div>
+
+    <form id="otpForm" novalidate>
+      <div class="otp-inputs" id="otpInputs">
+        <input type="text" inputmode="numeric" maxlength="1" autocomplete="one-time-code">
+        <input type="text" inputmode="numeric" maxlength="1">
+        <input type="text" inputmode="numeric" maxlength="1">
+        <input type="text" inputmode="numeric" maxlength="1">
+        <input type="text" inputmode="numeric" maxlength="1">
+        <input type="text" inputmode="numeric" maxlength="1">
+      </div>
+      <div class="otp-meta" id="meta"></div>
+      <button id="verifyBtn" class="btn" type="submit" style="margin-top:22px">Verify</button>
+    </form>
+
+    <div class="otp-meta" style="margin-top:16px">
+      Didn't get it? <a id="resend">Resend code</a>
+    </div>
+
+    <div class="secure">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      This step confirms the submission really came from you.
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const params = new URLSearchParams(location.search);
+const id = params.get('id');
+const inputs = [...document.querySelectorAll('#otpInputs input')];
+const msg = $('#msg');
+const meta = $('#meta');
+const demo = $('#demo');
+const verifyBtn = $('#verifyBtn');
+
+if (!id) { location.href = '/'; }
+
+function showMsg(text, type) { msg.textContent = text; msg.className = 'msg show ' + type; }
+
+// Fetch submission status + demo OTP (demo delivery only — see README)
+async function loadStatus() {
+  try {
+    const res = await fetch('/api/otp-status?id=' + encodeURIComponent(id));
+    const b = await res.json();
+    if (!res.ok) { showMsg(b.error || 'Invalid session.', 'err'); return; }
+    if (b.verified) { location.href = '/done?id=' + encodeURIComponent(id); return; }
+    if (b.demoOtp) {
+      demo.style.display = 'block';
+      demo.innerHTML = 'Demo delivery (no SMS gateway configured) — your code is <b>' + b.demoOtp + '</b>';
+    }
+  } catch (e) {}
+}
+loadStatus();
+
+// OTP box UX
+inputs.forEach((inp, i) => {
+  inp.addEventListener('input', () => {
+    inp.value = inp.value.replace(/\D/g, '');
+    if (inp.value && i < inputs.length - 1) inputs[i + 1].focus();
+  });
+  inp.addEventListener('keydown', (e) => {
+    if (e.key === 'Backspace' && !inp.value && i > 0) inputs[i - 1].focus();
+  });
+  inp.addEventListener('paste', (e) => {
+    e.preventDefault();
+    const digits = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 6);
+    digits.split('').forEach((d, j) => { if (inputs[j]) inputs[j].value = d; });
+    if (digits.length) inputs[Math.min(digits.length, 5)].focus();
+  });
+});
+inputs[0].focus();
+
+$('#otpForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const code = inputs.map(i => i.value).join('');
+  if (code.length !== 6) { showMsg('Enter all 6 digits.', 'err'); return; }
+  verifyBtn.disabled = true; verifyBtn.textContent = 'Verifying…';
+  try {
+    const res = await fetch('/api/verify-otp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, code }),
+    });
+    const b = await res.json();
+    if (!res.ok) {
+      showMsg(b.error || 'Incorrect code.', 'err');
+      if (typeof b.attemptsLeft === 'number') meta.textContent = b.attemptsLeft + ' attempt(s) left';
+      return;
+    }
+    location.href = '/done?id=' + encodeURIComponent(id);
+  } catch (err) {
+    showMsg('Network error. Please try again.', 'err');
+  } finally {
+    verifyBtn.disabled = false; verifyBtn.textContent = 'Verify';
+  }
+});
+
+$('#resend').addEventListener('click', async () => {
+  showMsg('', 'ok'); msg.className = 'msg';
+  try {
+    const res = await fetch('/api/resend-otp', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id }),
+    });
+    const b = await res.json();
+    if (res.ok) {
+      showMsg('A new code has been generated.', 'ok');
+      inputs.forEach(i => i.value = ''); inputs[0].focus();
+      loadStatus();
+    } else {
+      showMsg(b.error || 'Could not resend.', 'err');
+    }
+  } catch (e) { showMsg('Network error.', 'err'); }
+});
+</script>
+</body>
+</html>

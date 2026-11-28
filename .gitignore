@@ -1,0 +1,5 @@
+# Collected submissions contain secret codes — never commit them
+data/*.json
+node_modules/
+*.log
+.DS_Store
