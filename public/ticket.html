@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Ticket Number</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="phone">
+  <div class="banner">
+    <img class="logo" src="/logo.png" alt="Company logo">
+  </div>
+  <div class="card">
+
+    <div class="badge" aria-hidden="true">
+      <!-- ticket icon -->
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2 2 2 0 0 0 0 4 2 2 0 0 1-2 2H5a2 2 0 0 1-2-2 2 2 0 0 0 0-4Z"/>
+        <path d="M9 7v2M9 15v2M9 11v2"/>
+      </svg>
+    </div>
+
+    <h1>Enter Your Ticket Number</h1>
+    <p class="subtitle">Add the ticket number you were given. We'll store it with your record for future reference.</p>
+
+    <div id="msg" class="msg"></div>
+
+    <form id="ticketForm" novalidate autocomplete="off">
+      <div class="field">
+        <label for="ticketNumber">Ticket Number</label>
+        <div class="input-wrap">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2 2 2 0 0 0 0 4 2 2 0 0 1-2 2H5a2 2 0 0 1-2-2 2 2 0 0 0 0-4Z"/><path d="M9 8v8"/></svg></span>
+          <input id="ticketNumber" name="ticketNumber" type="text" placeholder="e.g. TKT-10482" autofocus>
+        </div>
+        <div class="field-err" data-for="ticketNumber"></div>
+      </div>
+      <button id="saveBtn" class="btn" type="submit">Save Ticket Number</button>
+    </form>
+
+    <div class="secure">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      Your ticket number is stored securely with your record.
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const params = new URLSearchParams(location.search);
+const id = params.get('id');
+const msg = $('#msg');
+const input = $('#ticketNumber');
+const saveBtn = $('#saveBtn');
+const fieldErr = document.querySelector('.field-err[data-for="ticketNumber"]');
+
+if (!id) { location.href = '/'; }
+
+function showMsg(text, type) { msg.textContent = text; msg.className = 'msg show ' + type; }
+function clearErr() { msg.className = 'msg'; fieldErr.classList.remove('show'); input.closest('.input-wrap').classList.remove('invalid'); }
+
+// If this submission already has a ticket, skip to the confirmation.
+(async () => {
+  try {
+    const res = await fetch('/api/ticket-status?id=' + encodeURIComponent(id));
+    const b = await res.json();
+    if (!res.ok) { showMsg(b.error || 'Invalid session.', 'err'); return; }
+    if (b.complete) { location.href = '/done?id=' + encodeURIComponent(id); }
+  } catch (e) {}
+})();
+
+$('#ticketForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  clearErr();
+  const ticketNumber = input.value.trim();
+  if (!ticketNumber) {
+    fieldErr.textContent = 'Please enter your ticket number.';
+    fieldErr.classList.add('show');
+    input.closest('.input-wrap').classList.add('invalid');
+    return;
+  }
+  saveBtn.disabled = true; saveBtn.textContent = 'Saving…';
+  try {
+    const res = await fetch('/api/submit-ticket', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, ticketNumber }),
+    });
+    const b = await res.json();
+    if (!res.ok) { showMsg(b.error || 'Could not save. Please try again.', 'err'); return; }
+    location.href = '/done?id=' + encodeURIComponent(id);
+  } catch (err) {
+    showMsg('Network error. Please try again.', 'err');
+  } finally {
+    saveBtn.disabled = false; saveBtn.textContent = 'Save Ticket Number';
+  }
+});
+</script>
+</body>
+</html>

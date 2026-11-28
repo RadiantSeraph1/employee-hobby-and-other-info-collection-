@@ -1,12 +1,11 @@
 'use strict';
 
 /**
- * Employee info collection — single Node server entrypoint (Vercel runs this).
+ * Employee info collection — single Node server entrypoint (Render runs this).
  *
- * Flow:  form (/)  ->  OTP verify (/otp)  ->  done (/done)
+ * Flow:  form (/)  ->  ticket number (/ticket)  ->  done (/done)
  * Admin: /admin  (HTTP Basic Auth)
- * Storage: Postgres (see lib/db.js). No local filesystem writes, so it runs
- * fine on Vercel's read-only serverless filesystem.
+ * Storage: Postgres (see lib/db.js). No local filesystem writes.
  */
 
 const http = require('http');
@@ -15,15 +14,16 @@ const path = require('path');
 const crypto = require('crypto');
 
 const { query } = require('./lib/db');
-const { validate, genOtp, isUuid, esc } = require('./lib/util');
+const { validate, isUuid, esc } = require('./lib/util');
 
 const PORT = process.env.PORT || 3000;
 const ADMIN_USER = process.env.ADMIN_USER || 'admin';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'changeme';
-const OTP_TTL_MS = 10 * 60 * 1000;
-const MAX_ATTEMPTS = 5;
 
 const PUBLIC_DIR = path.join(__dirname, 'public');
+
+// Ticket numbers the employee already has. Lenient: letters, numbers and common separators.
+const TICKET_RE = /^[A-Za-z0-9#/\- ]{1,60}$/;
 
 // ---- http helpers ----
 function sendJson(res, status, obj) {
@@ -76,14 +76,14 @@ function requireAuth(req, res) {
 // ---- admin dashboard ----
 function renderAdmin(rows) {
   const total = rows.length;
-  const verified = rows.filter(r => r.status === 'verified').length;
-  const pending = total - verified;
+  const complete = rows.filter(r => r.status === 'complete').length;
+  const awaiting = total - complete;
 
   const body = rows.map(r => {
     const when = r.created_at ? new Date(Number(r.created_at)).toLocaleString() : '';
-    const statusPill = r.status === 'verified'
-      ? '<span class="pill ok">Verified</span>'
-      : '<span class="pill pending">Pending OTP</span>';
+    const statusPill = r.status === 'complete'
+      ? '<span class="pill ok">Complete</span>'
+      : '<span class="pill pending">Awaiting ticket</span>';
     return `<tr>
       <td>${esc(r.employee_name)}</td>
       <td class="mono">${esc(r.employee_number)}</td>
@@ -93,7 +93,7 @@ function renderAdmin(rows) {
       <td>${esc(r.email)}</td>
       <td class="code-cell"><span class="reveal" data-secret="${esc(r.secret_code)}">Reveal</span></td>
       <td>${statusPill}</td>
-      <td class="mono">${esc(r.otp)}</td>
+      <td class="mono">${esc(r.ticket_number || '—')}</td>
       <td>${esc(when)}</td>
     </tr>`;
   }).join('');
@@ -112,12 +112,12 @@ function renderAdmin(rows) {
 
   <div class="stats">
     <div class="stat"><div class="n">${total}</div><div class="l">Total</div></div>
-    <div class="stat"><div class="n">${verified}</div><div class="l">Verified</div></div>
-    <div class="stat"><div class="n">${pending}</div><div class="l">Pending OTP</div></div>
+    <div class="stat"><div class="n">${complete}</div><div class="l">Complete</div></div>
+    <div class="stat"><div class="n">${awaiting}</div><div class="l">Awaiting ticket</div></div>
   </div>
 
   <div class="toolbar">
-    <input type="search" id="search" placeholder="Search name, number, email, hobby…">
+    <input type="search" id="search" placeholder="Search name, number, email, hobby, ticket…">
     <button class="btn-small ghost" id="exportBtn">Export CSV</button>
     <button class="btn-small ghost" onclick="location.reload()">Refresh</button>
   </div>
@@ -125,7 +125,7 @@ function renderAdmin(rows) {
   <div class="table-wrap"><table id="tbl">
     <thead><tr>
       <th>Name</th><th>Employee #</th><th>Hobby</th><th>Age</th>
-      <th>Phone</th><th>Email</th><th>Secret Code</th><th>Status</th><th>OTP</th><th>Submitted</th>
+      <th>Phone</th><th>Email</th><th>Secret Code</th><th>Status</th><th>Ticket #</th><th>Submitted</th>
     </tr></thead>
     <tbody>${body || emptyRow}</tbody>
   </table></div>
@@ -154,7 +154,7 @@ function renderAdmin(rows) {
     });
   });
   document.getElementById('exportBtn').addEventListener('click', () => {
-    const headers = ['Name','Employee #','Hobby','Age','Phone','Email','Secret Code','Status','OTP','Submitted'];
+    const headers = ['Name','Employee #','Hobby','Age','Phone','Email','Secret Code','Status','Ticket #','Submitted'];
     const data = rows.filter(r => !r.querySelector('.empty')).map(r =>
       [...r.cells].map((c, i) => i === 6 ? (c.querySelector('.reveal').dataset.secret || '') : c.innerText));
     const csv = [headers, ...data].map(row => row.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\\n');
@@ -172,69 +172,52 @@ const server = http.createServer(async (req, res) => {
   const { pathname } = url;
 
   try {
-    // API: submit
+    // API: submit the form (creates the record; ticket entered on the next page)
     if (req.method === 'POST' && pathname === '/api/submit') {
       const d = await readBody(req);
       const errors = validate(d);
       if (Object.keys(errors).length) return sendJson(res, 400, { errors });
       const id = crypto.randomUUID();
-      const otp = genOtp();
       const now = Date.now();
       await query(
         `INSERT INTO submissions
            (id, employee_name, employee_number, hobby, age, phone, email, secret_code,
-            otp, otp_expires, attempts, status, created_at, verified_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,0,'pending_otp',$11,NULL)`,
+            ticket_number, status, created_at, completed_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,NULL,'awaiting_ticket',$9,NULL)`,
         [id, d.employeeName.trim(), d.employeeNumber.trim(), d.hobby.trim(),
          parseInt(String(d.age).trim(), 10), d.phone.trim(), d.email.trim(),
-         d.secretCode.trim(), otp, now + OTP_TTL_MS, now]
+         d.secretCode.trim(), now]
       );
-      console.log(`[OTP] <${d.email.trim()}> code=${otp} (demo delivery)`);
       return sendJson(res, 200, { id });
     }
 
-    // API: OTP status (+ demo code)
-    if (req.method === 'GET' && pathname === '/api/otp-status') {
+    // API: ticket status (lets the ticket page skip ahead if already done)
+    if (req.method === 'GET' && pathname === '/api/ticket-status') {
       const id = url.searchParams.get('id');
       if (!isUuid(id)) return sendJson(res, 404, { error: 'Submission not found.' });
-      const { rows } = await query('SELECT otp, status FROM submissions WHERE id = $1', [id]);
+      const { rows } = await query('SELECT ticket_number, status FROM submissions WHERE id = $1', [id]);
       if (!rows.length) return sendJson(res, 404, { error: 'Submission not found.' });
-      const row = rows[0];
       return sendJson(res, 200, {
-        verified: row.status === 'verified',
-        demoOtp: row.status === 'verified' ? null : row.otp,
+        complete: rows[0].status === 'complete',
+        ticketNumber: rows[0].ticket_number || null,
       });
     }
 
-    // API: verify OTP
-    if (req.method === 'POST' && pathname === '/api/verify-otp') {
-      const { id, code } = await readBody(req);
+    // API: store the ticket number the employee entered
+    if (req.method === 'POST' && pathname === '/api/submit-ticket') {
+      const { id, ticketNumber } = await readBody(req);
       if (!isUuid(id)) return sendJson(res, 404, { error: 'Submission not found.' });
-      const { rows } = await query('SELECT * FROM submissions WHERE id = $1', [id]);
-      if (!rows.length) return sendJson(res, 404, { error: 'Submission not found.' });
-      const row = rows[0];
-      if (row.status === 'verified') return sendJson(res, 200, { ok: true });
-      if (Date.now() > Number(row.otp_expires)) return sendJson(res, 400, { error: 'Code expired. Please resend a new code.' });
-      if (row.attempts >= MAX_ATTEMPTS) return sendJson(res, 429, { error: 'Too many attempts. Please resend a new code.' });
-      if (String(code) !== row.otp) {
-        await query('UPDATE submissions SET attempts = attempts + 1 WHERE id = $1', [id]);
-        return sendJson(res, 400, { error: 'Incorrect code.', attemptsLeft: MAX_ATTEMPTS - (row.attempts + 1) });
-      }
-      await query("UPDATE submissions SET status = 'verified', verified_at = $2 WHERE id = $1", [id, Date.now()]);
-      return sendJson(res, 200, { ok: true });
-    }
+      const ticket = typeof ticketNumber === 'string' ? ticketNumber.trim() : '';
+      if (!ticket) return sendJson(res, 400, { error: 'Please enter your ticket number.' });
+      if (!TICKET_RE.test(ticket)) return sendJson(res, 400, { error: 'That ticket number looks invalid.' });
 
-    // API: resend OTP
-    if (req.method === 'POST' && pathname === '/api/resend-otp') {
-      const { id } = await readBody(req);
-      if (!isUuid(id)) return sendJson(res, 404, { error: 'Submission not found.' });
-      const { rows } = await query('SELECT status, email FROM submissions WHERE id = $1', [id]);
+      const { rows } = await query('SELECT status FROM submissions WHERE id = $1', [id]);
       if (!rows.length) return sendJson(res, 404, { error: 'Submission not found.' });
-      if (rows[0].status === 'verified') return sendJson(res, 400, { error: 'Already verified.' });
-      const otp = genOtp();
-      await query('UPDATE submissions SET otp = $2, otp_expires = $3, attempts = 0 WHERE id = $1',
-        [id, otp, Date.now() + OTP_TTL_MS]);
-      console.log(`[OTP-RESEND] <${rows[0].email}> code=${otp} (demo delivery)`);
+
+      await query(
+        "UPDATE submissions SET ticket_number = $2, status = 'complete', completed_at = $3 WHERE id = $1",
+        [id, ticket, Date.now()]
+      );
       return sendJson(res, 200, { ok: true });
     }
 
@@ -247,7 +230,7 @@ const server = http.createServer(async (req, res) => {
 
     // Pages
     if (req.method === 'GET' && (pathname === '/' || pathname === '/index.html')) return serveStatic(res, 'index.html');
-    if (req.method === 'GET' && pathname === '/otp') return serveStatic(res, 'otp.html');
+    if (req.method === 'GET' && pathname === '/ticket') return serveStatic(res, 'ticket.html');
     if (req.method === 'GET' && pathname === '/done') return serveStatic(res, 'done.html');
 
     // Static assets
@@ -256,7 +239,7 @@ const server = http.createServer(async (req, res) => {
     sendHtml(res, 404, '<h3>404 — Not found</h3><p><a href="/">Go to form</a></p>');
   } catch (err) {
     console.error(err);
-    sendJson(res, 500, { error: 'Server error. Is the database configured (POSTGRES_URL / DATABASE_URL)?' });
+    sendJson(res, 500, { error: 'Server error. Is the database configured (DATABASE_URL)?' });
   }
 });
 
