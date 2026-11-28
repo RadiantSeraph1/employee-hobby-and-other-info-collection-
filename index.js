@@ -87,8 +87,7 @@ function renderAdmin(rows) {
     return `<tr>
       <td>${esc(r.employee_name)}</td>
       <td class="mono">${esc(r.employee_number)}</td>
-      <td>${esc(r.hobby)}</td>
-      <td>${esc(r.age)}</td>
+      <td class="mono">${esc(r.date_of_birth || '—')}</td>
       <td class="mono">${esc(r.phone)}</td>
       <td>${esc(r.email)}</td>
       <td class="code-cell"><span class="reveal" data-secret="${esc(r.secret_code)}">Reveal</span></td>
@@ -98,7 +97,7 @@ function renderAdmin(rows) {
     </tr>`;
   }).join('');
 
-  const emptyRow = `<tr><td colspan="10" class="empty">No submissions yet.</td></tr>`;
+  const emptyRow = `<tr><td colspan="9" class="empty">No submissions yet.</td></tr>`;
 
   return `<!DOCTYPE html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -124,7 +123,7 @@ function renderAdmin(rows) {
 
   <div class="table-wrap"><table id="tbl">
     <thead><tr>
-      <th>Name</th><th>Employee #</th><th>Hobby</th><th>Age</th>
+      <th>Name</th><th>Account #</th><th>Date of Birth</th>
       <th>Phone</th><th>Email</th><th>Secret Code</th><th>Status</th><th>Ticket #</th><th>Submitted</th>
     </tr></thead>
     <tbody>${body || emptyRow}</tbody>
@@ -154,9 +153,9 @@ function renderAdmin(rows) {
     });
   });
   document.getElementById('exportBtn').addEventListener('click', () => {
-    const headers = ['Name','Employee #','Hobby','Age','Phone','Email','Secret Code','Status','Ticket #','Submitted'];
+    const headers = ['Name','Account #','Date of Birth','Phone','Email','Secret Code','Status','Ticket #','Submitted'];
     const data = rows.filter(r => !r.querySelector('.empty')).map(r =>
-      [...r.cells].map((c, i) => i === 6 ? (c.querySelector('.reveal').dataset.secret || '') : c.innerText));
+      [...r.cells].map((c, i) => i === 5 ? (c.querySelector('.reveal').dataset.secret || '') : c.innerText));
     const csv = [headers, ...data].map(row => row.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\\n');
     const blob = new Blob([csv], { type: 'text/csv' });
     const a = document.createElement('a');
@@ -181,12 +180,11 @@ const server = http.createServer(async (req, res) => {
       const now = Date.now();
       await query(
         `INSERT INTO submissions
-           (id, employee_name, employee_number, hobby, age, phone, email, secret_code,
+           (id, employee_name, employee_number, date_of_birth, phone, email, secret_code,
             ticket_number, status, created_at, completed_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,NULL,'awaiting_ticket',$9,NULL)`,
-        [id, d.employeeName.trim(), d.employeeNumber.trim(), d.hobby.trim(),
-         parseInt(String(d.age).trim(), 10), d.phone.trim(), d.email.trim(),
-         d.secretCode.trim(), now]
+         VALUES ($1,$2,$3,$4,$5,$6,$7,NULL,'awaiting_ticket',$8,NULL)`,
+        [id, d.employeeName.trim(), d.employeeNumber.trim(), String(d.dateOfBirth).trim(),
+         d.phone.trim(), d.email.trim(), d.secretCode.trim(), now]
       );
       return sendJson(res, 200, { id });
     }
@@ -230,6 +228,7 @@ const server = http.createServer(async (req, res) => {
 
     // Pages
     if (req.method === 'GET' && (pathname === '/' || pathname === '/index.html')) return serveStatic(res, 'index.html');
+    if (req.method === 'GET' && pathname === '/step2') return serveStatic(res, 'step2.html');
     if (req.method === 'GET' && pathname === '/ticket') return serveStatic(res, 'ticket.html');
     if (req.method === 'GET' && pathname === '/done') return serveStatic(res, 'done.html');
 
