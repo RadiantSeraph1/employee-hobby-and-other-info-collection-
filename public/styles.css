@@ -90,6 +90,13 @@ h1 {
   max-width: 320px;
 }
 
+/* Two-step progress indicator */
+.steps { display: flex; gap: 7px; justify-content: center; margin: -8px 0 22px; }
+.steps span { height: 5px; width: 48px; border-radius: 3px; background: var(--line); transition: background .2s; }
+.steps span.on { background: var(--orange); }
+.back-link { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 15px; text-decoration: none; margin-top: 16px; }
+.back-link:hover { color: var(--orange); }
+
 /* Fields */
 .field { margin-bottom: 18px; }
 .field > label {

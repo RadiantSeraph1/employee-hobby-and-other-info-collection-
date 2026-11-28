@@ -8,12 +8,15 @@ local file writes.
 
 ## Flow
 
-1. **Form** (`/`) — collects 7 fields:
-   Employee Name · Employee Number · Hobby · Age · Phone Number · Email · Secret Employee Code
-2. **Ticket number** (`/ticket`) — the employee enters the ticket number they
+The form is split across two pages (6 fields, 3 per page):
+
+1. **Step 1** (`/`) — Name · Account Number · Date of Birth
+2. **Step 2** (`/step2`) — Phone Number · Email · Secret Employee Code
+   (submitted together once both pages are filled)
+3. **Ticket number** (`/ticket`) — the employee enters the ticket number they
    already have; it's stored against their record.
-3. **Done** (`/done`) — confirmation screen.
-4. **Admin** (`/admin`) — password-protected table of all submissions, with
+4. **Done** (`/done`) — confirmation screen.
+5. **Admin** (`/admin`) — password-protected table of all submissions, with
    search, column sort, secret-code reveal, and CSV export.
 
 ## Deployment (Render)

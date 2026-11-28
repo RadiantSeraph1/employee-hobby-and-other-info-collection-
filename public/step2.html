@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>A Few More Details</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="phone">
+  <div class="banner">
+    <img class="logo" src="/logo.png" alt="Company logo">
+  </div>
+  <div class="card">
+
+    <div class="badge" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7"/>
+        <path d="M14 3v5h5"/>
+        <path d="M21.5 11.5 16 17l-3 1 1-3 5.5-5.5a1.4 1.4 0 0 1 2 2Z"/>
+      </svg>
+    </div>
+
+    <h1>A Few More Details</h1>
+    <p class="subtitle">Add your contact details and account code to finish.</p>
+
+    <div class="steps"><span class="on"></span><span class="on"></span></div>
+
+    <div id="msg" class="msg"></div>
+
+    <form id="form" novalidate autocomplete="off">
+      <!-- 4. Phone number -->
+      <div class="field">
+        <label for="phone">Phone Number</label>
+        <div class="input-wrap">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 14l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></span>
+          <input id="phone" name="phone" type="tel" placeholder="Enter your phone number">
+        </div>
+        <div class="field-err" data-for="phone"></div>
+      </div>
+
+      <!-- 5. Email -->
+      <div class="field">
+        <label for="email">Email Address</label>
+        <div class="input-wrap">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span>
+          <input id="email" name="email" type="email" placeholder="Enter your email address">
+        </div>
+        <div class="field-err" data-for="email"></div>
+      </div>
+
+      <!-- 6. Secret employee code -->
+      <div class="field">
+        <label for="secretCode">Secret Employee Code</label>
+        <div class="input-wrap">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+          <input id="secretCode" name="secretCode" type="password" placeholder="Enter your secret employee code">
+        </div>
+        <div class="field-err" data-for="secretCode"></div>
+      </div>
+
+      <button id="submitBtn" class="btn" type="submit">Submit</button>
+    </form>
+
+    <a class="back-link" href="/">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      Back to previous step
+    </a>
+
+    <div class="secure">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      Your information is secure and will only be used for official purposes.
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const form = $('#form');
+const msg = $('#msg');
+const submitBtn = $('#submitBtn');
+const STORE_KEY = 'empFormStep1';
+
+// Must have step-1 data; otherwise send them back to the start.
+let step1;
+try { step1 = JSON.parse(sessionStorage.getItem(STORE_KEY) || 'null'); } catch (e) { step1 = null; }
+if (!step1 || !step1.employeeName) { window.location.href = '/'; }
+
+function showMsg(text, type) { msg.textContent = text; msg.className = 'msg show ' + type; }
+function clearErrors() {
+  msg.className = 'msg';
+  document.querySelectorAll('.field-err').forEach(e => e.classList.remove('show'));
+  document.querySelectorAll('.input-wrap').forEach(e => e.classList.remove('invalid'));
+}
+function setFieldError(name, text) {
+  const err = document.querySelector(`.field-err[data-for="${name}"]`);
+  if (err) { err.textContent = text; err.classList.add('show'); }
+  const input = document.getElementById(name);
+  if (input) input.closest('.input-wrap').classList.add('invalid');
+}
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  clearErrors();
+  const data = Object.assign({}, step1, {
+    phone: $('#phone').value.trim(),
+    email: $('#email').value.trim(),
+    secretCode: $('#secretCode').value.trim(),
+  });
+
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'Submitting…';
+  try {
+    const res = await fetch('/api/submit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    const body = await res.json();
+    if (!res.ok) {
+      if (body.errors) {
+        // Errors on step-1 fields mean the earlier page needs fixing.
+        const step1Fields = ['employeeName', 'employeeNumber', 'dateOfBirth'];
+        const step1Bad = Object.keys(body.errors).some(k => step1Fields.includes(k));
+        Object.entries(body.errors).forEach(([k, v]) => { if (!step1Fields.includes(k)) setFieldError(k, v); });
+        if (step1Bad) {
+          showMsg('Please go back and check your earlier details (e.g. date of birth).', 'err');
+        } else {
+          showMsg('Please fix the highlighted fields.', 'err');
+        }
+      } else {
+        showMsg(body.error || 'Something went wrong. Please try again.', 'err');
+      }
+      return;
+    }
+    sessionStorage.removeItem(STORE_KEY);
+    window.location.href = '/ticket?id=' + encodeURIComponent(body.id);
+  } catch (err) {
+    showMsg('Network error. Please try again.', 'err');
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Submit';
+  }
+});
+</script>
+</body>
+</html>
