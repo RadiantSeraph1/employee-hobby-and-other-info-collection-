@@ -1,13 +1,15 @@
 {
   "name": "employee-info-collection",
-  "version": "2.0.0",
-  "description": "Employee information collection form with OTP verification and an admin dashboard (Vercel serverless + Postgres).",
+  "version": "2.1.0",
+  "description": "Employee information collection form with OTP verification and an admin dashboard (Node server + Postgres).",
   "private": true,
+  "main": "index.js",
   "scripts": {
-    "dev": "vercel dev"
+    "start": "node index.js",
+    "dev": "node index.js"
   },
   "dependencies": {
     "pg": "^8.13.1"
   },
-  "engines": { "node": ">=18" }
+  "engines": { "node": "22.x" }
 }
