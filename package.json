@@ -1,0 +1,11 @@
+{
+  "name": "employee-info-collection",
+  "version": "1.0.0",
+  "description": "Employee information collection form with OTP verification and an admin dashboard.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": { "node": ">=18" },
+  "private": true
+}
