@@ -119,6 +119,7 @@ function renderAdmin(rows) {
     <input type="search" id="search" placeholder="Search name, number, email, hobby, ticket…">
     <button class="btn-small ghost" id="exportBtn">Export CSV</button>
     <button class="btn-small ghost" onclick="location.reload()">Refresh</button>
+    <button class="btn-small ghost" id="clearBtn" style="color:#d64545;border-color:#f0c2c2">Clear all</button>
   </div>
 
   <div class="table-wrap"><table id="tbl">
@@ -151,6 +152,13 @@ function renderAdmin(rows) {
       trs.sort((a, b) => a.cells[idx].innerText.localeCompare(b.cells[idx].innerText, undefined, { numeric: true }) * dir);
       trs.forEach(r => tbody.appendChild(r));
     });
+  });
+  document.getElementById('clearBtn').addEventListener('click', async () => {
+    if (!confirm('This permanently deletes ALL submissions. Continue?')) return;
+    try {
+      const res = await fetch('/api/admin/clear', { method: 'POST' });
+      if (res.ok) { location.reload(); } else { alert('Could not clear submissions.'); }
+    } catch (e) { alert('Network error clearing submissions.'); }
   });
   document.getElementById('exportBtn').addEventListener('click', () => {
     const headers = ['Name','Account #','Date of Birth','Phone','Dept / Member','Secret Code','Status','Ticket #','Submitted'];
@@ -217,6 +225,13 @@ const server = http.createServer(async (req, res) => {
         [id, ticket, Date.now()]
       );
       return sendJson(res, 200, { ok: true });
+    }
+
+    // Admin: clear all submissions (protected)
+    if (req.method === 'POST' && pathname === '/api/admin/clear') {
+      if (!requireAuth(req, res)) return;
+      const r = await query('DELETE FROM submissions');
+      return sendJson(res, 200, { ok: true, deleted: r.rowCount });
     }
 
     // Admin
