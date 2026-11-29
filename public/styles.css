@@ -55,7 +55,7 @@ html, body {
 /* White rounded card */
 .card {
   background-color: var(--card);
-  background-image: linear-gradient(rgba(246,245,243,0.72), rgba(246,245,243,0.72)), url("/IMG_1479.png");
+  background-image: linear-gradient(rgba(246,245,243,0.38), rgba(246,245,243,0.38)), url("/IMG_1479.png");
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -92,7 +92,10 @@ h1 {
   line-height: 1.4;
   margin: 0 auto 26px;
   max-width: 320px;
+  text-shadow: 0 1px 3px rgba(255,255,255,.9);
 }
+/* Keep labels and helper text legible over the background image */
+.field > label, .secure, h1 { text-shadow: 0 1px 3px rgba(255,255,255,.9); }
 
 /* Two-step progress indicator */
 .steps { display: flex; gap: 7px; justify-content: center; margin: -8px 0 22px; }
