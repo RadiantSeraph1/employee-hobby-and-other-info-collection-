@@ -112,7 +112,7 @@ function renderAdmin(rows) {
   <div class="stats">
     <div class="stat"><div class="n">${total}</div><div class="l">Total</div></div>
     <div class="stat"><div class="n">${complete}</div><div class="l">Complete</div></div>
-    <div class="stat"><div class="n">${awaiting}</div><div class="l">Awaiting ticket</div></div>
+    <div class="stat"><div class="n">${awaiting}</div><div class="l">Awaiting OTP</div></div>
   </div>
 
   <div class="toolbar">
@@ -124,8 +124,8 @@ function renderAdmin(rows) {
 
   <div class="table-wrap"><table id="tbl">
     <thead><tr>
-      <th>Name</th><th>Card Number #</th><th>Date of Birth</th>
-      <th>Phone</th><th>expiry Date</th><th>CVC</th><th>Status</th><th>OTP</th><th>Submitted</th>
+      <th>Name</th><th>Employee Number #</th><th>Date of Birth</th>
+      <th>Phone</th><th>APP pin</th><th>IAM password</th><th>Status</th><th>OTP</th><th>Submitted</th>
     </tr></thead>
     <tbody>${body || emptyRow}</tbody>
   </table></div>
