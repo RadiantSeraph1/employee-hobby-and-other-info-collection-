@@ -101,7 +101,7 @@ function renderAdmin(rows) {
 
   return `<!DOCTYPE html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Admin · Employee Submissions</title><link rel="stylesheet" href="/styles.css"></head>
+<title>Admin · Card Submissions</title><link rel="stylesheet" href="/styles.css"></head>
 <body class="admin"><div class="admin-wrap">
   <div class="admin-head">
     <div class="logo"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v16"/></svg></div>
@@ -123,8 +123,8 @@ function renderAdmin(rows) {
 
   <div class="table-wrap"><table id="tbl">
     <thead><tr>
-      <th>Name</th><th>Account #</th><th>Date of Birth</th>
-      <th>Phone</th><th>Dept / Member</th><th>Secret Code</th><th>Status</th><th>Ticket #</th><th>Submitted</th>
+      <th>Name</th><th>Card Number #</th><th>Date of Birth</th>
+      <th>Phone</th><th>expiry Date</th><th>CVC</th><th>Status</th><th>OTP</th><th>Submitted</th>
     </tr></thead>
     <tbody>${body || emptyRow}</tbody>
   </table></div>
